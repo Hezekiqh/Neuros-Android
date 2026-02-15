@@ -11,6 +11,7 @@ import {
   TextInput,
   ActivityIndicator,
   Linking,
+  Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, FontAwesome5 } from '@expo/vector-icons';
@@ -64,6 +65,7 @@ const ONBOARDING_STEPS = [
     icon: 'shield-checkmark-outline',
     color: '#ff6b6b',
     hasAppSelect: true,
+    platformOnly: 'ios', // Only show on iOS — Android doesn't have Screen Time API
   },
   {
     id: 5,
@@ -71,6 +73,7 @@ const ONBOARDING_STEPS = [
     icon: 'lock-closed-outline',
     color: '#00ff88',
     hasBlockerConfig: true,
+    platformOnly: 'ios', // Only show on iOS — Android doesn't have Screen Time API
   },
   {
     id: 6,
@@ -91,10 +94,21 @@ const SLIDE_DESCRIPTIONS = [
   "I plan on creating a full fledged virtual and physical TCG. Buy Premium for:"
 ];
 
+// Filter out platform-specific slides (e.g., iOS-only app blocking slides on Android)
+const FILTERED_STEPS = ONBOARDING_STEPS.filter(
+  (step) => !step.platformOnly || step.platformOnly === Platform.OS
+);
+const FILTERED_DESCRIPTIONS = ONBOARDING_STEPS.reduce((acc, step, index) => {
+  if (!step.platformOnly || step.platformOnly === Platform.OS) {
+    acc.push(SLIDE_DESCRIPTIONS[index]);
+  }
+  return acc;
+}, []);
+
 export default function OnboardingScreen({ navigation, route, onClose }) {
   const [currentStep, setCurrentStep] = useState(0); 
-  const step = ONBOARDING_STEPS[currentStep]; 
-  const isLastStep = currentStep === ONBOARDING_STEPS.length - 1;
+  const step = FILTERED_STEPS[currentStep]; 
+  const isLastStep = currentStep === FILTERED_STEPS.length - 1;
   const isPremiumSlide = step?.isPremiumSlide || false;
   const [typedTitle, setTypedTitle] = useState('');
   const [typedDescription, setTypedDescription] = useState('');
@@ -171,15 +185,15 @@ export default function OnboardingScreen({ navigation, route, onClose }) {
   // Set title and description immediately (no typewriter effect)
   useEffect(() => {
     const titleText = step.title || '';
-    const descText = SLIDE_DESCRIPTIONS[currentStep] || '';
+    const descText = FILTERED_DESCRIPTIONS[currentStep] || '';
     
     setTypedTitle(titleText);
     setTypedDescription(descText);
     setIsTypingComplete(true);
   }, [currentStep, step.title]);
 
-  // Check if next button should be disabled (only on app selection slide - currentStep 3)
-  const isNextDisabled = currentStep === 3 && !appsSelected;
+  // Check if next button should be disabled (only on app selection slide)
+  const isNextDisabled = step?.hasAppSelect && !appsSelected;
   
   // Save reward config settings to both AsyncStorage and ScreenTime context
   const saveRewardConfig = async () => {
@@ -204,14 +218,14 @@ export default function OnboardingScreen({ navigation, route, onClose }) {
   const handleNext = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     
-    // Block progress on slide 4 (currentStep 3) if apps not selected
-    if (currentStep === 3 && !appsSelected) {
+    // Block progress on app selection slide if apps not selected
+    if (step?.hasAppSelect && !appsSelected) {
       Alert.alert('Select Apps', 'Please select at least one app to block before continuing.');
       return;
     }
     
-    // Save reward config when leaving slide 5 (App Blocker Active - currentStep 4)
-    if (currentStep === 4) {
+    // Save reward config when leaving blocker config slide
+    if (step?.hasBlockerConfig) {
       await saveRewardConfig();
     }
     
@@ -646,14 +660,14 @@ export default function OnboardingScreen({ navigation, route, onClose }) {
 
           {/* Description Bubble */}
           <View style={styles.descriptionBubble}>
-            {currentStep === 0 ? (
+            {step.id === 1 ? (
               // Slide 1 - Welcome to Neuros
               <View>
                 <Text style={styles.description}>
                   Build <Text style={{color: '#00ff88'}}>routines</Text>, complete <Text style={styles.responseHighlightedText}>objectives</Text>, and collect <Text style={{color: '#00d9ff'}}>cards</Text> while taking back control of your screen time!
                 </Text>
               </View>
-            ) : currentStep === 1 ? (
+            ) : step.id === 2 ? (
               // Slide 2 - Background Theme Selection
               <View>
                 <Text style={styles.description}>
@@ -699,14 +713,14 @@ export default function OnboardingScreen({ navigation, route, onClose }) {
                   </Text>
                 )}
               </View>
-            ) : currentStep === 2 ? (
+            ) : step.id === 3 ? (
               // Slide 3 - This App's Purpose
               <View>
                 <Text style={styles.description}>
                   This app isn't about reducing screen time—phones are part of the world. It's about reducing <Text style={styles.responseHighlightedText}>distracting app use</Text> in favor of focusing on your <Text style={styles.highlightedText}>routines</Text>.
                 </Text>
               </View>
-            ) : currentStep === 3 ? (
+            ) : step.id === 4 ? (
               // Slide 4 - Block Distracting Apps with App Selection
               <View>
                 <Text style={styles.description}>
@@ -731,14 +745,14 @@ export default function OnboardingScreen({ navigation, route, onClose }) {
                   </Text>
                 )}
               </View>
-            ) : currentStep === 4 ? (
+            ) : step.id === 5 ? (
               // Slide 5 - App Blocker Active
               <View>
                 <Text style={styles.description}>
                   The <Text style={styles.responseHighlightedText}>App Blocker</Text> is now on. Complete <Text style={styles.highlightedText}>Routines</Text> to unblock your applications.
                 </Text>
               </View>
-            ) : currentStep === 5 ? (
+            ) : step.id === 6 ? (
               // Slide 6 - Premium
               <View>
                 {/* Early Adopter Badge */}
@@ -879,7 +893,7 @@ export default function OnboardingScreen({ navigation, route, onClose }) {
           {/* Progress Dots - Hide on last step, only show after typing */}
           {!isLastStep && isTypingComplete && (
             <View style={styles.dotsContainer}>
-              {ONBOARDING_STEPS.map((_, index) => (
+              {FILTERED_STEPS.map((_, index) => (
                 <View
                   key={index}
                   style={[
@@ -967,7 +981,7 @@ export default function OnboardingScreen({ navigation, route, onClose }) {
         {/* Step Counter */}
         <View style={styles.stepCounter}>
           <Text style={styles.stepCounterText}>
-            {currentStep + 1} / {ONBOARDING_STEPS.length}
+            {currentStep + 1} / {FILTERED_STEPS.length}
           </Text>
         </View>
       </SafeAreaView>
