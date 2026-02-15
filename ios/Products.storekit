@@ -1,0 +1,90 @@
+{
+  "appPolicies" : {
+    "eula" : "Agreement to Terms\nBy accessing or using Neuros, you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the application.\n\nUse License\nWe grant you a limited, non-exclusive, non-transferable license to use Neuros for personal, non-commercial purposes, subject to these Terms.\n\nUser Responsibilities\nYou agree to:\n\nProvide accurate information when creating an account\nMaintain the security of your account credentials\nUse the app in compliance with applicable laws\nNot attempt to reverse engineer or modify the app\nSubscription and Payments\nPremium features require a subscription. Payments are processed through Apple's App Store. Subscription terms and pricing are displayed in the app. You may cancel at any time through your Apple ID settings.\n\nIntellectual Property\nAll content, features, and functionality of Neuros are owned by us and are protected by copyright, trademark, and other intellectual property laws.\n\nDisclaimer of Warranties\nNeuros is provided \"as is\" without warranties of any kind. We do not guarantee that the app will be error-free or uninterrupted.\n\nLimitation of Liability\nTo the maximum extent permitted by law, we shall not be liable for any indirect, incidental, special, or consequential damages arising from your use of the app.\n\nChanges to Terms\nWe may update these Terms from time to time. Continued use of the app after changes constitutes acceptance of the new Terms.\n\nContact\nFor questions about these Terms, contact us at legal@neuros.app",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "📱\nIntroduction\nAt NeurosTCG, we take your privacy seriously. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our mobile application.\n\n📊\nInformation We Collect\nWe may collect information about you in a variety of ways including:\n\nPersonal Data: Email address and username you provide\nGame Data: Your routines, promises, card collection, XP, and streak information\nUsage Data: Information about how you use the app\nDevice Data: Device type, operating system, and unique device identifiers\n🎯\nHow We Use Your Information\nWe use the information we collect to:\n\nProvide and maintain the game service\nSave your progress and sync across devices\nImprove and personalize your experience\nProcess premium subscriptions and purchases\nSend you notifications about your routines and streaks\nAnalyze usage patterns to improve the game\n🔒\nData Security\nWe implement appropriate technical and organizational measures to protect your personal information. Your game data is encrypted both in transit and at rest. However, no method of transmission over the Internet is 100% secure.\n\n🤝\nThird-Party Services\nWe use Apple's App Store for payment processing. Premium subscriptions are managed through your Apple ID. We may also use third-party services for analytics and crash reporting. These services have their own privacy policies.\n\n⚖️\nYour Rights\nYou have the right to:\n\nAccess the personal data we hold about you\nRequest correction of inaccurate data\nRequest deletion of your data and account\nExport your data in a portable format\nOpt-out of marketing communications\n📧\nContact Us\nIf you have questions about this Privacy Policy, please contact us at support@neurostcg.com",
+        "policyURL" : "https://neuros-support-hub-df8c065d.base44.app/privacy"
+      }
+    ]
+  },
+  "identifier" : "120FB00A",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "24.99",
+      "familyShareable" : false,
+      "internalID" : "E5069736",
+      "localizations" : [
+        {
+          "description" : "",
+          "displayName" : "",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.neurostcg.premium",
+      "referenceName" : "Premium Lifetime",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_askToBuyEnabled" : false,
+    "_billingGracePeriodEnabled" : false,
+    "_billingIssuesEnabled" : false,
+    "_disableDialogs" : false,
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_renewalBillingIssuesEnabled" : false,
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ],
+    "_timeRate" : 0
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "63837382",
+      "localizations" : [
+
+      ],
+      "name" : "Premium",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "7.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "C7D55E5D",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "",
+              "displayName" : "",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.neurostcg.premium.month",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Premium Monthly",
+          "subscriptionGroupID" : "63837382",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

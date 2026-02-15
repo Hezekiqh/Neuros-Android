@@ -1,0 +1,680 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  View, 
+  Text, 
+  StyleSheet, 
+  Modal, 
+  TextInput, 
+  TouchableOpacity, 
+  ScrollView,
+  Alert,
+  Switch
+} from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import DynamicBackgroundWrapper from '../../DynamicBackgroundWrapper';
+
+const DAYS_OF_WEEK = [
+  { id: 'monday', short: 'M', label: 'Mon' },
+  { id: 'tuesday', short: 'T', label: 'Tue' },
+  { id: 'wednesday', short: 'W', label: 'Wed' },
+  { id: 'thursday', short: 'T', label: 'Thu' },
+  { id: 'friday', short: 'F', label: 'Fri' },
+  { id: 'saturday', short: 'S', label: 'Sat' },
+  { id: 'sunday', short: 'S', label: 'Sun' },
+];
+
+const LOCATIONS = [
+  { id: 'home', name: 'HOME', icon: '🏠' },
+  { id: 'work', name: 'WORK', icon: '💼' },
+  { id: 'school', name: 'SCHOOL', icon: '🎓' },
+  { id: 'gym', name: 'GYM', icon: '💪' },
+  { id: 'other', name: 'OTHER', icon: '📍' },
+];
+
+export default function SmallWinModal({ 
+  visible, 
+  onClose, 
+  onCompleteWin, 
+  currentBackground,
+  attributes = [],
+  editingAction = null
+}) {
+  const [selectedAttribute, setSelectedAttribute] = useState(null);
+  const [actionName, setActionName] = useState('');
+  const [location, setLocation] = useState('home');
+  const [how, setHow] = useState('');
+  const [why, setWhy] = useState('');
+  const [priority, setPriority] = useState(2);
+  const [deadline, setDeadline] = useState(null);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showTimePicker, setShowTimePicker] = useState(false);
+  const [isRepeatable, setIsRepeatable] = useState(false);
+  const [selectedDays, setSelectedDays] = useState([]);
+
+  useEffect(() => {
+    if (editingAction && visible) {
+      // Populate form with existing action data
+      const attribute = attributes.find(attr => attr.id === editingAction.attribute_id);
+      setSelectedAttribute(attribute || attributes[0] || null);
+      setActionName(editingAction.name || editingAction.action || '');
+      setLocation(editingAction.location || 'home');
+      
+      // Parse description into how and why if it contains both
+      const description = editingAction.description || '';
+      const parts = description.split('\n\n');
+      if (parts.length > 1) {
+        setHow(parts[0] || '');
+        setWhy(parts[1] || '');
+      } else {
+        setHow(description);
+        setWhy('');
+      }
+      
+      setPriority(editingAction.priority || 2);
+      setDeadline(editingAction.deadline ? new Date(editingAction.deadline) : null);
+      setIsRepeatable(editingAction.is_repeatable || false);
+      setSelectedDays(editingAction.repeat_days || []);
+    } else {
+      // Reset form for new action
+      setSelectedAttribute(null);
+      setActionName('');
+      setLocation('home');
+      setHow('');
+      setWhy('');
+      setPriority(2);
+      setDeadline(null);
+      setIsRepeatable(false);
+      setSelectedDays([]);
+    }
+  }, [editingAction, visible, attributes]);
+
+  const handleSubmit = () => {
+    if (!actionName.trim()) {
+      Alert.alert('Error', 'Please enter an action name');
+      return;
+    }
+
+    if (!selectedAttribute) {
+      Alert.alert('Error', 'Please select an attribute');
+      return;
+    }
+
+    if (isRepeatable && selectedDays.length === 0) {
+      Alert.alert('Error', 'Please select at least one day for repeatable actions');
+      return;
+    }
+
+    const winData = {
+      selectedAttribute: selectedAttribute.id,
+      attribute_id: selectedAttribute.id,
+      name: actionName.trim(),
+      action: actionName.trim(),
+      location: location,
+      how: how.trim(),
+      why: why.trim(),
+      priority: priority,
+      deadline: deadline ? deadline.toISOString() : null,
+      isRepeatable: isRepeatable,
+      repeatDays: isRepeatable ? selectedDays : []
+    };
+
+    onCompleteWin(winData);
+    
+    // Reset form
+    resetForm();
+  };
+
+  const resetForm = () => {
+    setSelectedAttribute(null);
+    setActionName('');
+    setLocation('home');
+    setHow('');
+    setWhy('');
+    setPriority(2);
+    setDeadline(null);
+    setIsRepeatable(false);
+    setSelectedDays([]);
+  };
+
+  const handleCancel = () => {
+    resetForm();
+    onClose();
+  };
+
+  const handleDateChange = (event, selectedDate) => {
+    setShowDatePicker(false);
+    if (selectedDate) {
+      const newDeadline = deadline ? new Date(deadline) : new Date();
+      newDeadline.setFullYear(selectedDate.getFullYear());
+      newDeadline.setMonth(selectedDate.getMonth());
+      newDeadline.setDate(selectedDate.getDate());
+      setDeadline(newDeadline);
+    }
+  };
+
+  const handleTimeChange = (event, selectedTime) => {
+    setShowTimePicker(false);
+    if (selectedTime) {
+      const newDeadline = deadline ? new Date(deadline) : new Date();
+      newDeadline.setHours(selectedTime.getHours());
+      newDeadline.setMinutes(selectedTime.getMinutes());
+      setDeadline(newDeadline);
+    }
+  };
+
+  const toggleDay = (dayId) => {
+    if (selectedDays.includes(dayId)) {
+      setSelectedDays(selectedDays.filter(d => d !== dayId));
+    } else {
+      setSelectedDays([...selectedDays, dayId]);
+    }
+  };
+
+  if (!currentBackground) return null;
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent={false}
+      onRequestClose={handleCancel}
+    >
+      <DynamicBackgroundWrapper>
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          {/* Header */}
+          <View style={styles.header}>
+            <Text style={[styles.title, { color: currentBackground.accentColor }]}>
+              {editingAction ? '✏️ EDIT ACTION' : '➕ ADD ACTION'}
+            </Text>
+            <TouchableOpacity onPress={handleCancel} style={styles.closeButton}>
+              <Text style={[styles.closeX, { color: currentBackground.accentColor }]}>×</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Attribute Selection */}
+          <Text style={[styles.label, { color: currentBackground.accentColor }]}>
+            SELECT ATTRIBUTE *
+          </Text>
+          <View style={styles.attributeGrid}>
+            {attributes.map((attr) => (
+              <TouchableOpacity
+                key={attr.id}
+                style={[
+                  styles.attributeButton,
+                  { borderColor: attr.color + '60' },
+                  selectedAttribute?.id === attr.id && { 
+                    backgroundColor: attr.color + '30',
+                    borderWidth: 2,
+                    borderColor: attr.color
+                  }
+                ]}
+                onPress={() => setSelectedAttribute(attr)}
+              >
+                <Text style={styles.attributeIcon}>{attr.icon}</Text>
+                <Text style={[styles.attributeName, { color: attr.color }]}>
+                  {attr.name.toUpperCase()}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Action Name */}
+          <Text style={[styles.label, { color: currentBackground.accentColor }]}>
+            ACTION NAME *
+          </Text>
+          <TextInput
+            style={[styles.input, { 
+              color: currentBackground.accentColor,
+              borderColor: currentBackground.accentColor + '40'
+            }]}
+            placeholder="e.g., Complete project proposal"
+            placeholderTextColor={currentBackground.accentColor + '30'}
+            value={actionName}
+            onChangeText={setActionName}
+          />
+
+          {/* Location Selection */}
+          <Text style={[styles.label, { color: currentBackground.accentColor }]}>
+            LOCATION *
+          </Text>
+          <View style={styles.locationGrid}>
+            {LOCATIONS.map((loc) => (
+              <TouchableOpacity
+                key={loc.id}
+                style={[
+                  styles.locationButton,
+                  { borderColor: currentBackground.accentColor + '40' },
+                  location === loc.id && { 
+                    backgroundColor: currentBackground.accentColor + '30',
+                    borderWidth: 2,
+                    borderColor: currentBackground.accentColor
+                  }
+                ]}
+                onPress={() => setLocation(loc.id)}
+              >
+                <Text style={styles.locationIcon}>{loc.icon}</Text>
+                <Text style={[styles.locationName, { 
+                  color: location === loc.id ? currentBackground.accentColor : currentBackground.accentColor + '60' 
+                }]}>
+                  {loc.name}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* How Field */}
+          <Text style={[styles.label, { color: currentBackground.accentColor }]}>
+            HOW (OPTIONAL)
+          </Text>
+          <TextInput
+            style={[styles.textArea, { 
+              color: currentBackground.accentColor,
+              borderColor: currentBackground.accentColor + '40'
+            }]}
+            placeholder="How will you complete this action?"
+            placeholderTextColor={currentBackground.accentColor + '30'}
+            value={how}
+            onChangeText={setHow}
+            multiline
+            numberOfLines={2}
+          />
+
+          {/* Why Field */}
+          <Text style={[styles.label, { color: currentBackground.accentColor }]}>
+            WHY (OPTIONAL)
+          </Text>
+          <TextInput
+            style={[styles.textArea, { 
+              color: currentBackground.accentColor,
+              borderColor: currentBackground.accentColor + '40'
+            }]}
+            placeholder="Why is this important to you?"
+            placeholderTextColor={currentBackground.accentColor + '30'}
+            value={why}
+            onChangeText={setWhy}
+            multiline
+            numberOfLines={2}
+          />
+
+          {/* Priority */}
+          <Text style={[styles.label, { color: currentBackground.accentColor }]}>
+            PRIORITY *
+          </Text>
+          <View style={styles.priorityContainer}>
+            {[1, 2, 3].map((level) => (
+              <TouchableOpacity
+                key={level}
+                style={[
+                  styles.priorityButton,
+                  { borderColor: currentBackground.accentColor + '40' },
+                  priority === level && { 
+                    backgroundColor: level === 3 ? '#ff4757' + '30' : level === 2 ? '#4d94ff' + '30' : '#00ff88' + '30',
+                    borderColor: level === 3 ? '#ff4757' : level === 2 ? '#4d94ff' : '#00ff88',
+                    borderWidth: 2
+                  }
+                ]}
+                onPress={() => setPriority(level)}
+              >
+                <Text style={[styles.priorityText, { 
+                  color: priority === level ? 
+                    (level === 3 ? '#ff4757' : level === 2 ? '#4d94ff' : '#00ff88') : 
+                    currentBackground.accentColor + '60' 
+                }]}>
+                  {level === 3 ? 'HIGH' : level === 2 ? 'MEDIUM' : 'LOW'}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Deadline */}
+          <Text style={[styles.label, { color: currentBackground.accentColor }]}>
+            DEADLINE (OPTIONAL)
+          </Text>
+          <TouchableOpacity
+            style={[styles.dateButton, { borderColor: currentBackground.accentColor + '40' }]}
+            onPress={() => setShowDatePicker(true)}
+          >
+            <Text style={[styles.dateButtonText, { color: currentBackground.accentColor }]}>
+              📅 {deadline ? deadline.toLocaleDateString() : 'Select Date'}
+            </Text>
+          </TouchableOpacity>
+
+          {deadline && (
+            <TouchableOpacity
+              style={[styles.dateButton, { borderColor: currentBackground.accentColor + '40', marginTop: 8 }]}
+              onPress={() => setShowTimePicker(true)}
+            >
+              <Text style={[styles.dateButtonText, { color: currentBackground.accentColor }]}>
+                🕐 {deadline.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {deadline && (
+            <TouchableOpacity
+              style={styles.clearDeadline}
+              onPress={() => setDeadline(null)}
+            >
+              <Text style={[styles.clearDeadlineText, { color: '#ff4757' }]}>
+                ✕ Clear Deadline
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {/* Repeatable Toggle */}
+          <View style={[styles.repeatContainer, { borderColor: currentBackground.accentColor + '40' }]}>
+            <View style={styles.repeatLeft}>
+              <Text style={styles.repeatIcon}>🔄</Text>
+              <Text style={[styles.repeatText, { color: currentBackground.accentColor }]}>
+                REPEATABLE ACTION
+              </Text>
+            </View>
+            <Switch
+              value={isRepeatable}
+              onValueChange={setIsRepeatable}
+              trackColor={{ 
+                false: 'rgba(100,100,100,0.3)', 
+                true: currentBackground.accentColor + '60' 
+              }}
+              thumbColor={isRepeatable ? currentBackground.accentColor : '#666'}
+              ios_backgroundColor="rgba(0,20,40,0.5)"
+            />
+          </View>
+
+          {/* Days Selection (if repeatable) */}
+          {isRepeatable && (
+            <>
+              <Text style={[styles.label, { color: currentBackground.accentColor }]}>
+                REPEAT ON DAYS *
+              </Text>
+              <View style={styles.daysContainer}>
+                {DAYS_OF_WEEK.map((day) => (
+                  <TouchableOpacity
+                    key={day.id}
+                    style={[
+                      styles.dayButton,
+                      { borderColor: currentBackground.accentColor + '40' },
+                      selectedDays.includes(day.id) && {
+                        backgroundColor: currentBackground.accentColor + '30',
+                        borderColor: currentBackground.accentColor,
+                        borderWidth: 2
+                      }
+                    ]}
+                    onPress={() => toggleDay(day.id)}
+                  >
+                    <Text style={[
+                      styles.dayText,
+                      { color: selectedDays.includes(day.id) ? currentBackground.accentColor : currentBackground.accentColor + '60' }
+                    ]}>
+                      {day.short}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </>
+          )}
+
+          {/* Info Box */}
+          <View style={[styles.infoBox, { 
+            borderColor: selectedAttribute?.color + '40' || currentBackground.accentColor + '40',
+            backgroundColor: selectedAttribute?.color + '10' || currentBackground.accentColor + '10'
+          }]}>
+            <Text style={[styles.infoText, { color: currentBackground.accentColor + '80' }]}>
+              💡 Actions earn 50 XP when completed. Max 10 actions per day.
+            </Text>
+          </View>
+
+          {/* Action Buttons */}
+          <View style={styles.actionButtons}>
+            <TouchableOpacity
+              style={[styles.button, styles.cancelButton, { borderColor: currentBackground.accentColor + '40' }]}
+              onPress={handleCancel}
+            >
+              <Text style={[styles.buttonText, { color: currentBackground.accentColor + '80' }]}>
+                CANCEL
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.button, styles.submitButton, { 
+                backgroundColor: currentBackground.accentColor + '30',
+                borderColor: currentBackground.accentColor
+              }]}
+              onPress={handleSubmit}
+            >
+              <Text style={[styles.buttonText, { color: currentBackground.accentColor }]}>
+                {editingAction ? 'UPDATE' : 'ADD'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Date/Time Pickers */}
+          {showDatePicker && (
+            <DateTimePicker
+              value={deadline || new Date()}
+              mode="date"
+              display="default"
+              onChange={handleDateChange}
+            />
+          )}
+          {showTimePicker && (
+            <DateTimePicker
+              value={deadline || new Date()}
+              mode="time"
+              display="default"
+              onChange={handleTimeChange}
+            />
+          )}
+        </ScrollView>
+      </DynamicBackgroundWrapper>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  scrollContent: {
+    padding: 20,
+    paddingTop: 60,
+    paddingBottom: 40,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  closeButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeX: {
+    fontSize: 36,
+    fontWeight: '300',
+  },
+  label: {
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 20,
+    marginBottom: 10,
+    letterSpacing: 1,
+  },
+  attributeGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 16,
+  },
+  attributeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    gap: 6,
+  },
+  attributeIcon: {
+    fontSize: 18,
+  },
+  attributeName: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  locationGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 16,
+  },
+  locationButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    gap: 6,
+  },
+  locationIcon: {
+    fontSize: 16,
+  },
+  locationName: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  input: {
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    borderRadius: 12,
+    padding: 16,
+    fontSize: 15,
+    borderWidth: 2,
+  },
+  textArea: {
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    borderRadius: 12,
+    padding: 16,
+    fontSize: 15,
+    borderWidth: 2,
+    minHeight: 60,
+    textAlignVertical: 'top',
+  },
+  priorityContainer: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  priorityButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    alignItems: 'center',
+  },
+  priorityText: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  dateButton: {
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 2,
+  },
+  dateButtonText: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  clearDeadline: {
+    marginTop: 8,
+    padding: 8,
+    alignItems: 'center',
+  },
+  clearDeadlineText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  repeatContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 20,
+    borderWidth: 2,
+  },
+  repeatLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  repeatIcon: {
+    fontSize: 20,
+  },
+  repeatText: {
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  daysContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  dayButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayText: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  infoBox: {
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 2,
+    marginTop: 20,
+  },
+  infoText: {
+    fontSize: 13,
+    lineHeight: 20,
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 30,
+  },
+  button: {
+    flex: 1,
+    padding: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    borderWidth: 2,
+  },
+  cancelButton: {
+    backgroundColor: 'rgba(0,0,0,0.3)',
+  },
+  submitButton: {
+    // Styles applied inline
+  },
+  buttonText: {
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+});

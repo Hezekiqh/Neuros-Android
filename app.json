@@ -1,0 +1,69 @@
+{
+  "expo": {
+    "name": "Neuros",
+    "slug": "phoenixmobile",
+    "version": "1.0.0",
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0a0e27"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#00ff88"
+        }
+      ],
+      "expo-font",
+      "expo-web-browser"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.hezekiah.phoenix",
+      "buildNumber": "1.0.0",
+      "infoPlist": {
+        "BGTaskSchedulerPermittedIdentifiers": [
+          "com.neurohero.refresh"
+        ],
+        "UIBackgroundModes": [
+          "remote-notification"
+        ],
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleIconName": "AppIcon"
+      }
+    },
+    "android": {
+      "package": "com.hezekiah.phoenix",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0a0e27"
+      },
+      "permissions": [
+        "POST_NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
+    },
+    "cli": {
+      "preferredXcodeVersion": "15.4"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "3d70875c-ba1b-48e4-966f-a4ab5330c7d3"
+      }
+    }
+  }
+}

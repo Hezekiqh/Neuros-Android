@@ -1,0 +1,57 @@
+^X
+{
+  "expo": {
+    "name": "+1 TCG Day Planner",
+    "slug": "plus-one-tcg-day-planner",
+    "version": "0.1.0",
+    "sdkVersion": "54.0.0",
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0a192f"
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#00d9ff"
+        }
+      ],
+      "expo-audio"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.hezekiah.phoenix",
+      "supportsTablet": true,
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
+      }
+    },
+    "android": {
+      "package": "com.hezekiah.phoenix",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0a192f"
+      },
+      "permissions": [
+        "POST_NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
+    },
+    "extra": {
+      "eas": {
+        "projectId": "3d70875c-ba1b-48e4-966f-a4ab5330c7d3"
+      }
+    }
+  }
+}
